@@ -5,22 +5,25 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   releases-matrix:
     name: Release Go Binary
     runs-on: ubuntu-latest
     permissions:
-      id-token: write # To sign.
       contents: write # To upload release assets.
-      actions: read   # To read workflow path.
     strategy:
       fail-fast: false
       matrix:
         goos: [linux, darwin]
         goarch: [amd64, arm64]
     steps:
-      - uses: actions/checkout@v4
-      - uses: wangyoucao577/go-release-action@v1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: wangyoucao577/go-release-action@279495102627de7960cbc33434ab01a12bae144b
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           goos: ${{ matrix.goos }}
