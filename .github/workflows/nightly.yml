@@ -33,10 +33,12 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          go-version: '1.24'
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.24.x'
 
       # Race-instrument the pure-Go packages. The cmd package + the
       # benchmark_runner concurrency guards run under -race here; the Docker-based
@@ -84,13 +86,14 @@ jobs:
           # duration-mode run (exercises the reporter shutdown under load)
           run 16 4 --duration 5s
           if [ "$fail" != "0" ]; then
-            echo "Data races detected in the live binary."
+            echo "Live binary failed or reported a data race."
             exit 1
           fi
           echo "No data races across the matrix."
 
   fuzz:
     name: Go fuzzing (input parsers)
+    timeout-minutes: 90
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -99,18 +102,22 @@ jobs:
           - FuzzPreProcessCmd
           - FuzzDecodeBinaryArgs
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          go-version: '1.24'
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.24.x'
       - name: Fuzz ${{ matrix.target }}
+        env:
+          FUZZ_TIME: ${{ inputs.fuzztime || '15m' }}
         run: |
           go test -run '^$' -fuzz '^${{ matrix.target }}$' \
-            -fuzztime '${{ github.event.inputs.fuzztime || '15m' }}' \
+            -fuzztime "$FUZZ_TIME" \
             ./cmd/ftsb_redisearch/
       - name: Upload discovered crashers
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: fuzz-crashers-${{ matrix.target }}
           path: cmd/ftsb_redisearch/testdata/fuzz/
